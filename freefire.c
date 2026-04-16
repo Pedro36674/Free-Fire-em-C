@@ -20,6 +20,15 @@ void limparBuffer() {
     while ((c = getchar()) != '\n' && c != EOF);
 }
 
+int estaOrdenado(struct Item *inventario, int total) {
+    for (int i = 0; i < total - 1; i++) {
+        if (strcmp(inventario[i].nome, inventario[i + 1].nome) > 0) {
+            return 0; // não está ordenado
+        }
+    }
+    return 1; // está ordenado
+}
+
 // listar itens
 void listarItens(struct Item *inventario, int total) {
     printf("\n--- INVENTARIO (%d/%d itens) ---\n", total, MAX_ITENS);
@@ -41,9 +50,34 @@ void listarItens(struct Item *inventario, int total) {
 // busca sequencial
 int buscarItem(struct Item *inventario, int total, char nome[]) {
     for (int i = 0; i < total; i++) {
+        // Exibir quantidade de itens comparados
+        printf("Comparando '%s' com '%s'... (%d comparacoes)\n", nome, inventario[i].nome, i + 1);
         if (strcmp(inventario[i].nome, nome) == 0) {
             return i;
         }
+    }
+    return -1;
+}
+
+// busca binária (inventário ordenado por nome)
+int buscarItemBinario(struct Item *inventario, int total, char nome[]) {
+    int inicio = 0;
+    int fim = total - 1;
+
+    while (inicio <= fim) {
+        // Exibir quantidade de itens comparados
+        int comparacoes = (fim - inicio + 1) / 2;
+        int meio = inicio + (fim - inicio) / 2;
+        int comparacao = strcmp(inventario[meio].nome, nome);
+
+        if (comparacao == 0) {
+            return meio;
+        } else if (comparacao < 0) {
+            inicio = meio + 1;
+        } else {
+            fim = meio - 1;
+        }
+        printf("Comparando '%s' com '%s'... (%d comparacoes)\n", nome, inventario[meio].nome, comparacoes);
     }
     return -1;
 }
@@ -107,7 +141,16 @@ void exibirItem(struct Item *inventario, int total) {
     fgets(nome, 30, stdin);
     nome[strcspn(nome, "\n")] = '\0';
 
-    int indice = buscarItem(inventario, total, nome);
+    int indice;
+
+    // verifica se está ordenado
+    if (estaOrdenado(inventario, total)) {
+        printf("\nInventario ordenado -> usando BUSCA BINARIA\n");
+        indice = buscarItemBinario(inventario, total, nome);
+    } else {
+        printf("\nInventario NAO ordenado -> usando BUSCA SEQUENCIAL\n");
+        indice = buscarItem(inventario, total, nome);
+    }
 
     if (indice == -1) {
         printf("Item nao encontrado!\n");
@@ -118,8 +161,10 @@ void exibirItem(struct Item *inventario, int total) {
     printf("Nome: %s\n", inventario[indice].nome);
     printf("Tipo: %s\n", inventario[indice].tipo);
     printf("Quantidade: %d\n", inventario[indice].quantidade);
-}
 
+    // Exibir quantidade de itens comparados
+    printf("Total de comparacoes: %d\n", indice + 1);
+}
 // ================= MAIN =================
 
 int main() {
